@@ -24,10 +24,24 @@ const KEY = "ghost.mods.v1";
 const EVT = "ghost-mods";
 
 export function readMods(): GhostMods {
-  try { return { ...DEFAULT_MODS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULT_MODS; }
+  try { return normalizeMods(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return { ...DEFAULT_MODS }; }
+}
+export function normalizeMods(value: unknown): GhostMods {
+  const v = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const next = { ...DEFAULT_MODS };
+  for (const key of ["hideDesktopIcons", "hideIconLabels", "compactTitlebars", "reduceBlur", "dimInactive", "snapLayouts"] as const) {
+    if (typeof v[key] === "boolean") next[key] = v[key];
+  }
+  const bound = (key: string, fallback: number, min: number, max: number) => typeof v[key] === "number" && Number.isFinite(v[key]) ? Math.max(min, Math.min(max, v[key] as number)) : fallback;
+  next.windowRadius = bound("windowRadius", next.windowRadius, 0, 28);
+  next.windowOpacity = bound("windowOpacity", next.windowOpacity, 0.6, 1);
+  next.dockScale = bound("dockScale", next.dockScale, 0.8, 1.3);
+  if (typeof v["accent"] === "string" && /^#[0-9a-f]{6}$/i.test(v["accent"])) next.accent = v["accent"];
+  if (typeof v["openAnimation"] === "string" && ["zoom", "slide", "genie", "fade", "none"].includes(v["openAnimation"])) next.openAnimation = v["openAnimation"] as OpenAnimation;
+  return next;
 }
 export function writeMods(patch: Partial<GhostMods>) {
-  const next = { ...readMods(), ...patch };
+  const next = normalizeMods({ ...readMods(), ...patch });
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* blocked */ }
   window.dispatchEvent(new CustomEvent(EVT));
   applyMods(next);
@@ -37,6 +51,9 @@ export function applyMods(m: GhostMods) {
   r.style.setProperty("--mod-radius", `${m.windowRadius}px`);
   r.style.setProperty("--mod-window-opacity", String(m.windowOpacity));
   r.style.setProperty("--ice", m.accent);
+  r.style.setProperty("--primary", m.accent);
+  r.style.setProperty("--accent", `color-mix(in srgb, ${m.accent} 14%, transparent)`);
+  r.style.setProperty("--ring", `color-mix(in srgb, ${m.accent} 55%, transparent)`);
   r.style.setProperty("--mod-dock-scale", String(m.dockScale));
   r.classList.toggle("mod-hide-icons", m.hideDesktopIcons);
   r.classList.toggle("mod-hide-labels", m.hideIconLabels);
@@ -49,7 +66,8 @@ export function useMods(): GhostMods {
     const sync = () => setMods(readMods());
     sync();
     window.addEventListener(EVT, sync);
-    return () => window.removeEventListener(EVT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
   }, []);
   return mods;
 }

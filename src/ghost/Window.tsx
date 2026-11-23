@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ESCAPE_HOLD_MS } from "./personalization";
 import { AppIcon } from "./AppIcon";
 import { OPEN_ANIMATIONS, useMods } from "./mods";
@@ -8,9 +8,11 @@ import { useGhost, type WindowState } from "./store";
 import { X, Minus, Square, Maximize, Minimize2, Copy, PanelsTopLeft } from "lucide-react";
 
 export function Window({ win, children }: { win: WindowState; children: ReactNode }) {
-  const { windows, focusWindow, closeWindow, toggleMinimize, toggleMaximize, toggleFullscreen, updateWindow } = useGhost();
+  const { windows, settings, focusWindow, closeWindow, toggleMinimize, toggleMaximize, toggleFullscreen, updateWindow } = useGhost();
   const mods = useMods();
-  const openFrom = OPEN_ANIMATIONS[mods.openAnimation]?.initial ?? OPEN_ANIMATIONS.zoom.initial;
+  const reducedMotion = useReducedMotion();
+  const animateWindows = !reducedMotion && settings.animationQuality !== "off" && mods.openAnimation !== "none";
+  const openFrom = animateWindows ? OPEN_ANIMATIONS[mods.openAnimation]?.initial ?? OPEN_ANIMATIONS.zoom.initial : false;
   const dragStart = useRef<{ mx: number; my: number; x: number; y: number } | null>(null);
   const resizeStart = useRef<{ mx: number; my: number; w: number; h: number } | null>(null);
   const [snapHint, setSnapHint] = useState<null | "left" | "right" | "top">(null);
@@ -74,7 +76,7 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
           x: Math.max(0, dragStart.current.x + dx),
           y: Math.max(0, dragStart.current.y + dy),
         });
-        const nextHint =
+        const nextHint = !mods.snapLayouts ? null :
           e.clientY <= 4 ? "top"
           : e.clientX <= 6 ? "left"
           : e.clientX >= window.innerWidth - 6 ? "right"
@@ -92,7 +94,7 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
     };
     const onUp = () => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; flush(); }
-      if (dragStart.current && snapHint) {
+      if (dragStart.current && snapHint && mods.snapLayouts) {
         if (snapHint === "top") toggleMaximize(win.id);
         else {
           const W = window.innerWidth;
@@ -113,7 +115,7 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
       window.removeEventListener("mouseup", onUp);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [win.id, win.maximized, win.fullscreen, updateWindow, snapHint, toggleMaximize]);
+  }, [win.id, win.maximized, win.fullscreen, updateWindow, snapHint, toggleMaximize, mods.snapLayouts]);
 
   const fullscreen = win.fullscreen;
   const maximized = win.maximized;
@@ -124,7 +126,7 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
     ? { top: 0, left: 0, width: "100vw", height: "100vh" }
     : maximized
     ? { top: 42, left: 8, width: "calc(100vw - 16px)", height: "calc(100dvh - 106px)" }
-    : { top: Math.min(win.y, 70), left: `min(${win.x}px, max(8px, calc(100vw - ${win.width}px - 8px)))`, width: `min(${win.width}px, calc(100vw - 16px))`, height: `min(${win.height}px, calc(100dvh - 140px))` };
+    : { top: `clamp(42px, ${win.y}px, max(42px, calc(100dvh - 140px)))`, left: `clamp(8px, ${win.x}px, max(8px, calc(100vw - ${win.width}px - 8px)))`, width: `min(${win.width}px, calc(100vw - 16px))`, height: `min(${win.height}px, calc(100dvh - 140px))` };
 
   return (
     <>
@@ -144,11 +146,11 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
         key={win.id}
         initial={openFrom}
         animate={{
-          opacity: win.minimized ? 0 : 1,
-          scale: win.minimized ? 0.4 : (dragging ? 1.004 : 1),
-          y: win.minimized ? 480 : 0,
+          opacity: win.minimized ? 0 : fullscreen ? 1 : mods.windowOpacity,
+          scale: win.minimized && animateWindows ? 0.4 : (dragging && animateWindows ? 1.004 : 1),
+          y: win.minimized && animateWindows ? 480 : 0,
           filter: mods.dimInactive && !isActive && !fullscreen ? "brightness(0.82) saturate(0.9)" : "brightness(1) saturate(1)",
-          transition: dragging
+          transition: dragging || !animateWindows
             ? { duration: 0 }
             : mods.openAnimation === "genie" ? { type: "spring", stiffness: 260, damping: 26 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
         }}

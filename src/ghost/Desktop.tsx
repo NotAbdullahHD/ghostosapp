@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
-import { Suspense, lazy, useEffect, useMemo } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGhost, WALLPAPERS } from "./store";
 import { AnimatedWallpaperLayer } from "./AnimatedWallpaperLayer";
 import { Dock } from "./Dock";
@@ -19,6 +19,8 @@ import { ClockEditor } from "./ClockEditor";
 import { usePersonalization } from "./PersonalizationProvider";
 import type { AppId } from "./apps";
 import { applyMods, readMods } from "./mods";
+import { DesktopSkins } from "./DesktopSkins";
+import { TaskView } from "./TaskView";
 
 // Lazy-load all app content — only fetches when opened.
 const GamesApp = lazy(() => import("./apps/GamesApp").then((m) => ({ default: m.GamesApp })));
@@ -77,6 +79,29 @@ function AppLoading() {
 export function Desktop() {
   const { windows, wallpaper, wallpaperId, hasFullscreen, locked, settings, toggleLauncher, focusWindow, updateWindow } = useGhost();
   const { customImage } = usePersonalization();
+  const [taskView, setTaskView] = useState(false);
+  const hiddenWindows = useRef<string[]>([]);
+  const closeTaskView = useCallback(() => setTaskView(false), []);
+  const showDesktop = useCallback(() => {
+    if (hiddenWindows.current.length) {
+      hiddenWindows.current.forEach(id => updateWindow(id, { minimized: false }));
+      hiddenWindows.current = [];
+    } else {
+      const visible = windows.filter(w => !w.minimized);
+      hiddenWindows.current = visible.map(w => w.id);
+      visible.forEach(w => updateWindow(w.id, { minimized: true, fullscreen: false }));
+    }
+  }, [windows, updateWindow]);
+  useEffect(() => {
+    if (locked || hasFullscreen) setTaskView(false);
+    const key = (e: KeyboardEvent) => {
+      if (locked || hasFullscreen || !e.ctrlKey || !e.altKey) return;
+      if (e.key.toLowerCase() === "d") { e.preventDefault(); showDesktop(); }
+      if (e.key.toLowerCase() === "t") { e.preventDefault(); setTaskView(v => !v); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [locked, hasFullscreen, showDesktop]);
 
   useEffect(() => { applyMods(readMods()); }, []);
 
@@ -95,7 +120,7 @@ export function Desktop() {
   // Alt+Tab cycles focus through open windows (minimized ones restore).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.key !== "Tab" || windows.length === 0) return;
+      if (locked || !e.altKey || e.key !== "Tab" || windows.length === 0) return;
       e.preventDefault();
       const sorted = [...windows].sort((a, b) => b.z - a.z);
       const next = sorted[(e.shiftKey ? sorted.length - 1 : 1) % sorted.length];
@@ -105,7 +130,7 @@ export function Desktop() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [windows, focusWindow, updateWindow]);
+  }, [windows, focusWindow, updateWindow, locked]);
 
   const activeWallpaper = useMemo(
     () => WALLPAPERS.find((w) => w.id === wallpaperId),
@@ -177,9 +202,10 @@ export function Desktop() {
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
           >
             <DesktopClock />
+            <DesktopSkins />
             <NotificationCenter />
             <Dock />
-            <SystemTray />
+            <SystemTray onTaskView={() => setTaskView(v => !v)} onShowDesktop={showDesktop} />
             <NowPlayingWidget />
           </motion.div>
         )}
@@ -202,6 +228,7 @@ export function Desktop() {
       <DesktopContextMenu />
       <GhostDrop />
       <ControlCenter />
+      <TaskView open={taskView} onClose={closeTaskView} />
     </div>
   );
 }

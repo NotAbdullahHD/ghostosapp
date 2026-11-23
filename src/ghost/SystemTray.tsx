@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Wifi, WifiOff, Battery, BatteryCharging, Bell, SlidersHorizontal, Radio, Lock, LayoutGrid } from "lucide-react";
+import { Wifi, WifiOff, Battery, BatteryCharging, Bell, SlidersHorizontal, Radio, Lock, LayoutGrid, PanelsTopLeft, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGhost } from "./store";
 import { GLASS } from "./glass";
 import { useDeviceStatus } from "./useDeviceStatus";
 
-export function SystemTray() {
+export function SystemTray({ onTaskView, onShowDesktop }: { onTaskView: () => void; onShowDesktop: () => void }) {
   const { toggleControlCenter, toggleNotifCenter, notifications, toggleGhostDrop, setLocked, toggleLauncher, windows } = useGhost();
   const { online, battery } = useDeviceStatus();
   const [now, setNow] = useState<Date | null>(null);
@@ -14,6 +14,8 @@ export function SystemTray() {
   return <>
     <div className="fixed left-2 top-2 z-[600] flex gap-1.5">
       <Button variant="desktop" size="sm" style={GLASS} className="desktop-top-button px-2 gap-2" title="All apps" onClick={toggleLauncher}><LayoutGrid className="h-3 w-3" /><span className="hidden sm:inline">{active?.title || "GhostOS"}</span></Button>
+      <Button variant="desktop" size="icon" style={GLASS} className="size-[26px]" aria-label="Task view" title="Task view" onClick={onTaskView}><PanelsTopLeft /></Button>
+      <Button variant="desktop" size="icon" style={GLASS} className="size-[26px]" aria-label="Show desktop" title="Show desktop / restore windows" onClick={onShowDesktop}><Monitor /></Button>
     </div>
     <Button variant="desktop" size="sm" style={GLASS} className="desktop-top-button fixed left-1/2 top-2 z-[600] -translate-x-1/2 px-2.5 tabular-nums" onClick={toggleControlCenter} title="Date and time">
       {now && <><span className="desktop-top-date">{now.toLocaleDateString("en-GB", { day:"2-digit", month:"short" })}</span><span>{now.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false })}</span></>}

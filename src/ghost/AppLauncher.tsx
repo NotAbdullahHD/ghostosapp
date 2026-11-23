@@ -12,7 +12,7 @@ export function AppLauncher() {
   const [selected, setSelected] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
   const grid = useRef<HTMLDivElement>(null);
-  useEffect(() => { try { setRecent(JSON.parse(localStorage.getItem("ghost.recentApps.v1") || "[]")); } catch {} }, []);
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("ghost.recentApps.v1") || "[]"); setRecent(Array.isArray(saved) ? saved.filter(v => typeof v === "string") : []); } catch { /* Ignore invalid saved history. */ } }, []);
   useEffect(() => { if (!showLauncher) { setQuery(""); setSelected(0); } }, [showLauncher]);
   const apps = useMemo(() => [...APPS].filter(a => (!a.installable || installedApps[a.id]) && (a.name + " " + a.description).toLowerCase().includes(query.toLowerCase())).sort((a,b) => {
     const rank = (id:string) => { const index=recent.indexOf(id); return index<0 ? 999 : index; };
@@ -20,11 +20,11 @@ export function AppLauncher() {
   }), [query, installedApps, recent]);
   const launch = (id: AppId, name: string) => {
     const next = [id, ...recent.filter(r=>r!==id)].slice(0,6); setRecent(next);
-    try { localStorage.setItem("ghost.recentApps.v1",JSON.stringify(next)); } catch {}
-    openApp(id,name); toggleLauncher();
+    try { localStorage.setItem("ghost.recentApps.v1",JSON.stringify(next)); } catch { /* History is optional. */ }
+    openApp(id,name);
   };
   return <AnimatePresence>{showLauncher && <motion.div role="dialog" aria-label="All apps" className="desktop-launcher fixed inset-0 z-[800] flex flex-col items-center justify-center px-6 py-16" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={toggleLauncher}>
-    <Button variant="desktop" size="icon" title="Close apps" className="absolute right-5 top-12" onClick={toggleLauncher}><X/></Button>
+    <Button variant="desktop" size="icon" title="Close apps" aria-label="Close apps" className="absolute right-5 top-12" onClick={e => { e.stopPropagation(); toggleLauncher(); }}><X/></Button>
     <div className="flex w-full max-w-[320px] items-center gap-3 border-b border-chrome-border mb-10 py-2" onClick={e=>e.stopPropagation()}>
       <Search className="h-4 w-4 text-chrome-muted"/>
       <input autoFocus aria-label="Search apps" placeholder="Search" className="w-full bg-transparent text-sm text-chrome-foreground outline-none placeholder:text-chrome-muted" value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} onKeyDown={e=>{

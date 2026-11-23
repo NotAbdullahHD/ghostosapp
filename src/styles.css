@@ -291,3 +291,13 @@
   background-size: 26px 26px;
 }
 .chat-scroll { scrollbar-color: var(--chat-input) transparent; scrollbar-width: thin; }
+
+:root {
+  --skin-glass: oklch(0.2 0 0 / 0.64);
+  --skin-minimal: oklch(0.15 0 0 / 0.32);
+  --task-scrim: oklch(0.13 0 0 / 0.94);
+}
+.desktop-skin-minimal { background: var(--skin-minimal); }
+.desktop-skin-glass { background: var(--skin-glass); backdrop-filter: blur(20px); border: 1px solid var(--chrome-border); }
+.desktop-skin-solid { background: var(--surface); border: 1px solid var(--border); }
+.desktop-task-view { background: var(--task-scrim); backdrop-filter: blur(18px); }
