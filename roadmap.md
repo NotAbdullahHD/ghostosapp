@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] First-time setup: local name/photo, region/time zone, clock format, optional password/PIN/pattern; verify persistence and unlocking.
+
 - [x] Spotify-reference Music layout with real search and playback.
 - [x] Clean DuckDuckGo-style Browser; remove redundant app header.
 - [x] Windows-style snap layouts and focus customization.

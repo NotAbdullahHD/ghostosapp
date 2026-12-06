@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useGhost } from "./store";
 import { GLASS } from "./glass";
 import { useDeviceStatus } from "./useDeviceStatus";
+import { clockOptions, useDeviceProfile } from "./deviceProfile";
 
 export function SystemTray({ onTaskView, onShowDesktop }: { onTaskView: () => void; onShowDesktop: () => void }) {
   const { toggleControlCenter, toggleNotifCenter, notifications, toggleGhostDrop, setLocked, toggleLauncher, windows } = useGhost();
   const { online, battery } = useDeviceStatus();
+  const profile = useDeviceProfile();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { const tick = () => setNow(new Date()); tick(); const t = setInterval(tick, 1000); return () => clearInterval(t); }, []);
   const active = [...windows].filter(w => !w.minimized).sort((a,b) => b.z-a.z)[0];
@@ -18,7 +20,7 @@ export function SystemTray({ onTaskView, onShowDesktop }: { onTaskView: () => vo
       <Button variant="desktop" size="icon" style={GLASS} className="size-[26px]" aria-label="Show desktop" title="Show desktop / restore windows" onClick={onShowDesktop}><Monitor /></Button>
     </div>
     <Button variant="desktop" size="sm" style={GLASS} className="desktop-top-button fixed left-1/2 top-2 z-[600] -translate-x-1/2 px-2.5 tabular-nums" onClick={toggleControlCenter} title="Date and time">
-      {now && <><span className="desktop-top-date">{now.toLocaleDateString("en-GB", { day:"2-digit", month:"short" })}</span><span>{now.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false })}</span></>}
+      {now && <><span className="desktop-top-date">{now.toLocaleDateString(profile?.locale || "en-GB", { day:"2-digit", month:"short", ...(profile ? { timeZone: profile.timeZone } : {}) })}</span><span>{now.toLocaleTimeString(profile?.locale || "en-GB", clockOptions(profile, true))}</span></>}
     </Button>
     <div className="fixed right-2 top-2 z-[600] flex gap-1.5">
       <div className="flex gap-0.5 rounded-md px-0.5" style={GLASS}>

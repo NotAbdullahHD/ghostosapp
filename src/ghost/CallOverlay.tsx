@@ -68,7 +68,7 @@ export function CallOverlay({ me, peer, video, callId, direction, onEnd }: CallO
       recipient_id: peer.id,
       call_id: callId,
       kind,
-      payload: payload as Json,
+      payload: payload as Record<string, Json>,
     });
     if (signalError) throw signalError;
   }, [callId, me.id, peer.id]);

@@ -301,3 +301,9 @@
 .desktop-skin-glass { background: var(--skin-glass); backdrop-filter: blur(20px); border: 1px solid var(--chrome-border); }
 .desktop-skin-solid { background: var(--surface); border: 1px solid var(--border); }
 .desktop-task-view { background: var(--task-scrim); backdrop-filter: blur(18px); }
+
+:root { --setup-scrim: oklch(0.11 0 0 / 0.86); }
+.setup-screen { background: var(--background); font-family: "Ghost Montserrat", "Segoe UI", sans-serif; letter-spacing: 0; }
+.setup-shade { background: var(--setup-scrim); backdrop-filter: blur(16px); }
+.lock-clock-time { font-family: "Ghost Montserrat", sans-serif; font-size: 56px; line-height: 1; }
+@media (max-height: 620px) { .lock-screen > .relative { padding-top: 16px; padding-bottom: 16px; gap: 12px; } .lock-clock-time { font-size: 40px; } .lock-clock > .mb-5 { margin-bottom: 8px; } }

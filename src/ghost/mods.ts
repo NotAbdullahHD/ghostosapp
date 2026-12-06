@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { deviceLockMethod, setDeviceLock, verifyDeviceLock } from "./deviceProfile";
 
 /** Built-in "Ghost Mods" — Windhawk-style tweaks applied live across the desktop. */
 export type OpenAnimation = "zoom" | "slide" | "genie" | "fade" | "none";
@@ -81,17 +82,15 @@ export const OPEN_ANIMATIONS: Record<OpenAnimation, { initial: Record<string, nu
 };
 
 /* Lock password — stored only as a SHA-256 hash on this device. */
-const PW_KEY = "ghost.lockPassword.v1";
 export async function hashPassword(pw: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`ghostos:${pw}`));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-export function hasLockPassword() { try { return !!localStorage.getItem(PW_KEY); } catch { return false; } }
+export function hasLockPassword() { try { return deviceLockMethod() !== "none"; } catch { return false; } }
 export async function setLockPassword(pw: string | null) {
-  if (!pw) localStorage.removeItem(PW_KEY); else localStorage.setItem(PW_KEY, await hashPassword(pw));
+  await setDeviceLock(pw ? "password" : "none", pw || "");
   window.dispatchEvent(new CustomEvent(EVT));
 }
 export async function checkLockPassword(pw: string) {
-  const saved = localStorage.getItem(PW_KEY);
-  return !saved || saved === await hashPassword(pw);
+  return verifyDeviceLock(pw);
 }

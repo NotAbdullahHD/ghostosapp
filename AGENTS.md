@@ -10,3 +10,5 @@
 - Desktop skins are opt-in, validated local preferences and sit beneath app windows; this preserves a clean desktop without invented telemetry.
 - Calendar and agenda skins share browser-persisted event data with empty defaults; user-created events must read back across both views.
 - Task view operates on existing windows, preserving previously minimized windows when showing/restoring the desktop.
+- First-run identity and regional settings are device-local, validated preferences, not online authentication; all desktop clocks consume them consistently.
+- Device locks use salted PBKDF2 with legacy password verification and shared unlock controls; they are convenience screen locks, never file encryption.

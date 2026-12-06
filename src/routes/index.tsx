@@ -5,6 +5,9 @@ import { BootScreen } from "@/ghost/BootScreen";
 import { Desktop } from "@/ghost/Desktop";
 import { MusicProvider } from "@/ghost/music";
 import { PersonalizationProvider } from "@/ghost/PersonalizationProvider";
+import { useEffect, useState } from "react";
+import { FirstRunSetup } from "@/ghost/FirstRunSetup";
+import { readDeviceProfile } from "@/ghost/deviceProfile";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,6 +25,8 @@ export const Route = createFileRoute("/")({
 
 function Shell() {
   const { booted, setBooted, setLocked } = useGhost();
+  const [setup, setSetup] = useState<boolean | null>(null);
+  useEffect(() => { setSetup(!readDeviceProfile()); }, []);
   return (
     <>
       <AnimatePresence>
@@ -29,13 +34,14 @@ function Shell() {
           <BootScreen
             onDone={() => {
               // Land on the lock screen after the boot sequence.
-              setLocked(true);
+              setLocked(!!readDeviceProfile());
               setBooted(true);
             }}
           />
         )}
       </AnimatePresence>
-      {booted && <Desktop />}
+      {booted && setup === true && <FirstRunSetup onDone={() => { setLocked(false); setSetup(false); }} />}
+      {booted && setup === false && <Desktop />}
     </>
   );
 }
