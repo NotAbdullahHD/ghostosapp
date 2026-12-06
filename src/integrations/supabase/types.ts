@@ -20,16 +20,17 @@ export type Database = {
           created_at: string
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           call_id: string
           created_at?: string
           id?: string
           kind: string
-          payload?: Json
+          payload?: NonNullable<Json>
           recipient_id: string
           sender_id: string
         }
@@ -38,7 +39,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           recipient_id?: string
           sender_id?: string
         }
@@ -68,6 +69,7 @@ export type Database = {
           status: Database["public"]["Enums"]["friend_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -96,6 +98,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -127,6 +130,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_emoji?: string
           avatar_gradient?: string
