@@ -57,8 +57,8 @@
   --color-music-text: var(--music-text);
   --color-music-muted: var(--music-muted);
   --color-music-accent: var(--music-accent);
-  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-clock: "Ethnocentric", "Syncopate", ui-sans-serif, sans-serif;
 }
@@ -303,7 +303,13 @@
 .desktop-task-view { background: var(--task-scrim); backdrop-filter: blur(18px); }
 
 :root { --setup-scrim: oklch(0.11 0 0 / 0.86); }
-.setup-screen { background: var(--background); font-family: "Ghost Montserrat", "Segoe UI", sans-serif; letter-spacing: 0; }
+.setup-screen { background: var(--background); font-family: "Nunito", "Segoe UI", sans-serif; letter-spacing: 0; }
 .setup-shade { background: var(--setup-scrim); backdrop-filter: blur(16px); }
 .lock-clock-time { font-family: "Ghost Montserrat", sans-serif; font-size: 56px; line-height: 1; }
 @media (max-height: 620px) { .lock-screen > .relative { padding-top: 16px; padding-bottom: 16px; gap: 12px; } .lock-clock-time { font-size: 40px; } .lock-clock > .mb-5 { margin-bottom: 8px; } }
+
+/* Friendly student style: one UI font (Nunito), Fredoka for titles, softer corners, bouncy press */
+body, button, input, textarea, select { font-family: var(--font-sans); }
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: 0; }
+button { transition: transform 160ms cubic-bezier(.34,1.56,.64,1); }
+button:active:not(:disabled) { transform: scale(0.96); }
