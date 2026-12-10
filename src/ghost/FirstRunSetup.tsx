@@ -1,28 +1,32 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Camera, Check, Globe2, LockKeyhole, UserRound, Clock3 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, ArrowRight, Camera, Check, LockKeyhole, Search, UserRound } from "lucide-react";
 import { GhostLogo } from "./GhostLogo";
 import { PatternLock } from "./PatternLock";
 import { deviceLockMethod, saveDeviceProfile, setDeviceLock, validateLock, verifyDeviceLock, type LockMethod } from "./deviceProfile";
 
-import { useGhost, WALLPAPERS } from "./store";
-import { AnimatedWallpaperLayer } from "./AnimatedWallpaperLayer";
+type Area = "Americas" | "Europe" | "Asia" | "Africa" | "Oceania";
+const CITIES: [string, string, Area, string, string][] = [
+  ["New York", "🇺🇸", "Americas", "en-US", "America/New_York"], ["Los Angeles", "🇺🇸", "Americas", "en-US", "America/Los_Angeles"],
+  ["Chicago", "🇺🇸", "Americas", "en-US", "America/Chicago"], ["Toronto", "🇨🇦", "Americas", "en-CA", "America/Toronto"],
+  ["Mexico City", "🇲🇽", "Americas", "es-MX", "America/Mexico_City"], ["São Paulo", "🇧🇷", "Americas", "pt-BR", "America/Sao_Paulo"],
+  ["London", "🇬🇧", "Europe", "en-GB", "Europe/London"], ["Paris", "🇫🇷", "Europe", "fr-FR", "Europe/Paris"],
+  ["Berlin", "🇩🇪", "Europe", "de-DE", "Europe/Berlin"], ["Madrid", "🇪🇸", "Europe", "es-ES", "Europe/Madrid"],
+  ["Stockholm", "🇸🇪", "Europe", "sv-SE", "Europe/Stockholm"], ["Istanbul", "🇹🇷", "Europe", "tr-TR", "Europe/Istanbul"],
+  ["Dubai", "🇦🇪", "Asia", "ar-AE", "Asia/Dubai"], ["Riyadh", "🇸🇦", "Asia", "ar-SA", "Asia/Riyadh"],
+  ["Karachi", "🇵🇰", "Asia", "en-PK", "Asia/Karachi"], ["Delhi", "🇮🇳", "Asia", "en-IN", "Asia/Kolkata"],
+  ["Tokyo", "🇯🇵", "Asia", "ja-JP", "Asia/Tokyo"], ["Seoul", "🇰🇷", "Asia", "ko-KR", "Asia/Seoul"],
+  ["Casablanca", "🇲🇦", "Africa", "fr-MA", "Africa/Casablanca"], ["Algiers", "🇩🇿", "Africa", "ar-DZ", "Africa/Algiers"],
+  ["Cairo", "🇪🇬", "Africa", "ar-EG", "Africa/Cairo"], ["Lagos", "🇳🇬", "Africa", "en-NG", "Africa/Lagos"],
+  ["Sydney", "🇦🇺", "Oceania", "en-AU", "Australia/Sydney"], ["Auckland", "🇳🇿", "Oceania", "en-NZ", "Pacific/Auckland"],
+];
+const AREAS = ["All", "Americas", "Europe", "Asia", "Africa", "Oceania"] as const;
+const field = "w-full rounded-2xl setup-tile px-4 py-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring";
+const greeting = (d: Date) => d.getHours() < 12 ? "Good morning" : d.getHours() < 18 ? "Good afternoon" : "Good evening";
+const timeIn = (d: Date, tz: string, h12 = true) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: h12, timeZone: tz });
 
-const REGIONS = [
-  ["United States", "en-US", "America/New_York"], ["United Kingdom", "en-GB", "Europe/London"],
-  ["France", "fr-FR", "Europe/Paris"], ["Germany", "de-DE", "Europe/Berlin"],
-  ["Morocco", "fr-MA", "Africa/Casablanca"], ["Algeria", "ar-DZ", "Africa/Algiers"],
-  ["Saudi Arabia", "ar-SA", "Asia/Riyadh"], ["India", "en-IN", "Asia/Kolkata"],
-  ["Pakistan", "en-PK", "Asia/Karachi"], ["Japan", "ja-JP", "Asia/Tokyo"],
-  ["Australia", "en-AU", "Australia/Sydney"], ["Brazil", "pt-BR", "America/Sao_Paulo"],
-] as const;
-const TITLES = ["Make yourself at home.", "A little closer to home.", "Time, your way.", "Your space. Your lock."];
-const LABELS = ["Profile", "Region", "Clock", "Security"];
-const field = "w-full rounded-lg border border-input bg-surface px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 export function FirstRunSetup({ onDone }: { onDone: () => void }) {
   const reduced = useReducedMotion();
-  const { wallpaperId, wallpaper } = useGhost();
   const [existingLock] = useState(() => deviceLockMethod());
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -30,8 +34,9 @@ export function FirstRunSetup({ onDone }: { onDone: () => void }) {
   const [region, setRegion] = useState("device");
   const [locale, setLocale] = useState(navigator.language || "en-GB");
   const [zone, setZone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const [hour12, setHour12] = useState(false);
-  const [method, setMethod] = useState<LockMethod>(() => deviceLockMethod() === "none" ? "none" : "password");
+  const [area, setArea] = useState<(typeof AREAS)[number]>("All");
+  const [hour12, setHour12] = useState(true);
+  const [method, setMethod] = useState<LockMethod>("password");
   const [secret, setSecret] = useState("");
   const [confirm, setConfirm] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -39,7 +44,10 @@ export function FirstRunSetup({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const photo = useRef<HTMLInputElement>(null);
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(t); }, []);
+
   const choosePhoto = async (file: File) => {
     setError(""); setPhotoBusy(true);
     try {
@@ -49,30 +57,75 @@ export function FirstRunSetup({ onDone }: { onDone: () => void }) {
       const side = Math.min(image.width, image.height); ctx.drawImage(image, (image.width-side)/2, (image.height-side)/2, side, side, 0, 0, 256, 256); image.close(); setAvatar(canvas.toDataURL("image/webp", 0.85));
     } catch (e) { setError(e instanceof Error ? e.message : "Photo could not be opened."); } finally { setPhotoBusy(false); }
   };
-  const finish = async () => {
+  const finish = async (noLock = false) => {
     setError("");
-    if (existingLock === "none" && (!validateLock(method, secret) || secret !== confirm)) { setError("Check your lock and confirmation."); return; }
+    if (!noLock && existingLock === "none" && (!validateLock(method, secret) || secret !== confirm)) { setError("Check your lock and confirmation."); return; }
     setBusy(true);
-    try { if (existingLock !== "none") { if (!await verifyDeviceLock(secret)) { setError("Your current lock is incorrect."); return; } } else { await setDeviceLock(method, secret); } saveDeviceProfile({ version: 1, name: name.trim(), avatar, locale, timeZone: zone, hour12 }); onDone(); }
-    catch { setError("Your settings could not be saved. Allow browser storage and try again."); }
+    try {
+      if (existingLock !== "none") { if (!await verifyDeviceLock(secret)) { setError("Your current lock is incorrect."); return; } }
+      else if (!noLock) await setDeviceLock(method, secret);
+      saveDeviceProfile({ version: 1, name: name.trim() || "User", avatar, locale, timeZone: zone, hour12 }); onDone();
+    } catch { setError("Your settings could not be saved. Allow browser storage and try again."); }
     finally { setBusy(false); }
   };
-  return <section role="dialog" aria-modal="true" aria-label="Welcome to GhostOS" data-no-ctx className="setup-screen fixed inset-0 z-[10000] overflow-y-auto text-foreground">
-    <div className="fixed inset-0 pointer-events-none" style={{ background: wallpaper }}><AnimatedWallpaperLayer wallpaper={WALLPAPERS.find(w => w.id === wallpaperId)} /></div>
-    <div className="setup-shade absolute inset-0 pointer-events-none" />
-    <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col justify-center px-6 py-8 sm:px-10">
-      <header className="mb-7 flex items-center justify-between"><div className="flex items-center gap-3"><GhostLogo size={30} glow={false} /><span className="text-base font-semibold">GhostOS</span></div><span className="text-xs text-muted-foreground">Welcome home</span></header>
-      <nav aria-label="Setup progress" className="mb-7 flex gap-2">{LABELS.map((label, i) => <div key={label} className="flex-1"><div className={`mb-2 h-0.5 ${i <= step ? "bg-primary" : "bg-border"}`} /><span className={`text-xs ${i === step ? "text-foreground" : "text-muted-foreground"}`}>{label}</span></div>)}</nav>
-      <AnimatePresence mode="wait"><motion.div key={step} initial={{ opacity: 0, x: reduced ? 0 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: reduced ? 0 : -16 }} transition={{ duration: reduced ? 0 : 0.2 }}>
-        <div className="mb-5 flex items-center gap-3 text-primary">{step === 0 ? <UserRound className="size-5" /> : step === 1 ? <Globe2 className="size-5" /> : step === 2 ? <Clock3 className="size-5" /> : <LockKeyhole className="size-5" />}<h1 className="text-2xl font-semibold text-foreground">{TITLES[step]}</h1></div>
-        {step === 0 && <div className="space-y-5"><div className="flex items-center gap-5"><Button variant="desktop" aria-label="Upload profile photo" className="relative size-20 shrink-0 overflow-hidden rounded-full border border-chrome-border" onClick={() => photo.current?.click()} disabled={photoBusy}>{avatar ? <img src={avatar} alt="Your profile" className="absolute inset-0 size-full object-cover" /> : <UserRound className="size-8" />}</Button><div className="space-y-1"><Button variant="ghost" size="sm" onClick={() => photo.current?.click()} disabled={photoBusy}><Camera className="size-4" />{photoBusy ? "Opening photo…" : "Choose a photo"}</Button>{avatar && <Button variant="ghost" size="sm" onClick={() => setAvatar("")}>Remove</Button>}</div></div><input ref={photo} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void choosePhoto(f); }} /><label className="block space-y-2"><span className="text-sm text-muted-foreground">Your name</span><input autoFocus aria-label="Your name" maxLength={40} placeholder="What should we call you?" value={name} onChange={e => setName(e.target.value)} className={field} /></label><p className="text-sm text-muted-foreground">{name.trim() ? `Welcome, ${name.trim()}.` : "A desktop that feels like yours."}</p></div>}
-        {step === 1 && <div className="space-y-3"><input aria-label="Search regions" placeholder="Search regions" value={search} onChange={e => setSearch(e.target.value)} className={field} /><div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto pr-1"><Button variant={region === "device" ? "secondary" : "ghost"} aria-pressed={region === "device"} className="col-span-2 justify-start" onClick={() => { setRegion("device"); setLocale(navigator.language); setZone(Intl.DateTimeFormat().resolvedOptions().timeZone); }}>Device region {region === "device" && <Check className="ml-auto size-4 text-primary" />}</Button>{REGIONS.filter(r => r[0].toLowerCase().includes(search.toLowerCase())).map(([label, loc, tz]) => <Button key={label} variant={region === label ? "secondary" : "ghost"} aria-pressed={region === label} className="h-auto justify-start whitespace-normal py-2 text-left text-xs" onClick={() => { setRegion(label); setLocale(loc); setZone(tz); }}>{label}{region === label && <Check className="ml-auto size-3 shrink-0 text-primary" />}</Button>)}</div><label className="block space-y-2"><span className="text-xs text-muted-foreground">Time zone</span><select aria-label="Time zone" className={field} value={zone} onChange={e => setZone(e.target.value)}>{Array.from(new Set([zone, ...Intl.supportedValuesOf("timeZone")])).map(tz => <option key={tz} value={tz}>{tz.replaceAll("_", " ")}</option>)}</select></label></div>}
-        {step === 2 && <div className="grid grid-cols-2 gap-3">{[true, false].map(twelve => <Button key={String(twelve)} variant="desktop" aria-pressed={hour12 === twelve} className={`h-28 flex-col items-start gap-2 rounded-lg border px-5 ${hour12 === twelve ? "border-primary bg-accent" : "border-border bg-secondary"}`} onClick={() => setHour12(twelve)}><span className="text-2xl font-medium">{twelve ? "6:08 PM" : "18:08"}</span><span className="text-xs text-muted-foreground">{twelve ? "12-hour clock" : "24-hour clock"}</span>{hour12 === twelve && <Check className="size-4 text-primary" />}</Button>)}</div>}
-        {step === 3 && existingLock !== "none" && <div className="space-y-3"><p className="text-sm text-muted-foreground">Keep your existing lock. Enter it to finish setup.</p>{existingLock === "pattern" ? <PatternLock value={secret} onChange={setSecret} /> : <input aria-label="Current device lock" type="password" maxLength={128} value={secret} onChange={e => setSecret(e.target.value)} className={field} />}</div>}
-        {step === 3 && existingLock === "none" && <div className="space-y-4"><div className="grid grid-cols-4 gap-1 rounded-lg bg-secondary p-1">{(["none", "password", "pin", "pattern"] as const).map(m => <Button key={m} variant={method === m ? "secondary" : "ghost"} size="sm" aria-pressed={method === m} className="px-1 text-xs capitalize" onClick={() => { setMethod(m); setSecret(""); setConfirm(""); setConfirming(false); setError(""); }}>{m === "none" ? "No lock" : m === "pin" ? "PIN" : m}</Button>)}</div>{method === "pattern" ? <div className="text-center"><p className="mb-3 text-xs text-muted-foreground">{confirming ? "Repeat your pattern" : "Connect at least 4 different points"}</p><PatternLock value={confirming ? confirm : secret} onChange={v => confirming ? setConfirm(v) : setSecret(v)} />{!confirming && <Button variant="secondary" size="sm" disabled={!validateLock("pattern", secret)} onClick={() => setConfirming(true)}>Confirm pattern</Button>}</div> : method !== "none" ? <div className="space-y-3"><input aria-label={method === "pin" ? "PIN" : "Password"} type="password" inputMode={method === "pin" ? "numeric" : "text"} maxLength={method === "pin" ? 8 : 128} autoComplete="new-password" placeholder={method === "pin" ? "PIN (4–8 digits)" : "Password (4+ characters)"} value={secret} onChange={e => setSecret(e.target.value)} className={field} /><input aria-label="Confirm lock" type="password" inputMode={method === "pin" ? "numeric" : "text"} maxLength={128} autoComplete="new-password" placeholder="Confirm" value={confirm} onChange={e => setConfirm(e.target.value)} className={field} /></div> : <p className="py-5 text-sm text-muted-foreground">Open your desktop without a password.</p>}<p className="text-xs leading-relaxed text-muted-foreground">Saved only in this browser. A screen lock, not file encryption. Keep your lock safe — there is no recovery code.</p></div>}
-      </motion.div></AnimatePresence>
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-      <footer className="mt-6 flex items-center justify-between"><Button variant="ghost" disabled={step === 0 || busy} onClick={() => { setStep(s => s-1); setError(""); }}><ArrowLeft className="size-4" />Back</Button><Button disabled={busy || photoBusy || (step === 0 && !name.trim()) || (step === 3 && existingLock === "none" && (!validateLock(method, secret) || secret !== confirm))} onClick={() => { if (step === 3) void finish(); else { setStep(s => s+1); setError(""); } }}>{busy ? "Saving…" : step === 3 ? "Enter GhostOS" : "Continue"}<ArrowRight className="size-4" /></Button></footer>
+  const go = (n: number) => { setStep(n); setError(""); };
+  const canSkip = step < 3 || existingLock === "none";
+  const skip = () => step < 3 ? go(step + 1) : void finish(true);
+  const display = name.trim() || "User";
+  const cities = CITIES.filter(c => (area === "All" || c[2] === area) && `${c[0]} ${c[4]}`.toLowerCase().includes(search.toLowerCase()));
+  const strength = Math.min(3, Math.floor(secret.length / (method === "pattern" ? 2 : 3)));
+  const ready = step !== 3 || (existingLock === "none" ? validateLock(method, secret) && secret === confirm : secret.length > 0);
+
+  return <section role="dialog" aria-modal="true" aria-label="Welcome to GhostOS" data-no-ctx className="setup-screen setup-stars fixed inset-0 z-[10000] overflow-y-auto text-foreground">
+    <div className="relative mx-auto flex min-h-full w-full max-w-[760px] items-center px-4 py-8">
+      <motion.div initial={{ opacity: 0, scale: reduced ? 1 : 0.97, y: reduced ? 0 : 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="setup-card w-full rounded-[32px] px-6 pb-8 pt-7 sm:px-11">
+        <header className="relative mb-6 flex flex-col items-center gap-4">
+          <div className="flex items-center gap-3"><GhostLogo size={30} glow={false} /><span className="font-display text-2xl font-bold tracking-wide">GHOSTOS</span></div>
+          {canSkip && <button onClick={skip} disabled={busy} className="absolute right-0 top-1.5 text-sm text-muted-foreground transition hover:text-foreground">Skip</button>}
+          <div aria-label={`Step ${step + 1} of 4`} className="flex gap-2">{[0,1,2,3].map(i => <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-14 bg-foreground" : i < step ? "w-6 bg-muted-foreground" : "w-6 bg-muted"}`} />)}</div>
+        </header>
+        <AnimatePresence mode="wait"><motion.div key={step} initial={{ opacity: 0, x: reduced ? 0 : 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: reduced ? 0 : -18 }} transition={{ duration: reduced ? 0 : 0.22 }}>
+          {step === 0 && <div className="space-y-5">
+            <h1 className="font-display text-3xl font-bold">Your profile</h1>
+            <div className="flex items-center gap-6">
+              <button aria-label="Upload profile photo" onClick={() => photo.current?.click()} disabled={photoBusy} className="setup-tile relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full text-3xl font-bold">{avatar ? <img src={avatar} alt="Your profile" className="absolute inset-0 size-full object-cover" /> : display[0]?.toUpperCase()}</button>
+              <div className="space-y-2"><p className="text-sm text-muted-foreground">Profile picture</p><div className="flex gap-2"><button onClick={() => photo.current?.click()} disabled={photoBusy} className="setup-tile flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold"><Camera className="size-4" />{photoBusy ? "Opening…" : "Upload photo"}</button>{avatar && <button onClick={() => setAvatar("")} className="rounded-full px-3 text-sm text-muted-foreground hover:text-foreground">Remove</button>}</div></div>
+            </div>
+            <input ref={photo} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void choosePhoto(f); }} />
+            <label className="relative block"><UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input autoFocus aria-label="Your name" maxLength={40} placeholder="Enter your name" value={name} onChange={e => setName(e.target.value)} className={`${field} pl-11`} /></label>
+            <div className="setup-tile flex items-center justify-between rounded-2xl px-5 py-4"><span className="font-bold">{greeting(now)}, {display}</span><span className="font-mono text-sm text-muted-foreground">{now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
+          </div>}
+          {step === 1 && <div className="space-y-4">
+            <h1 className="font-display text-3xl font-bold">Region</h1>
+            <label className="relative block"><Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="Search city or country" placeholder="Search city or country" value={search} onChange={e => setSearch(e.target.value)} className={`${field} pl-11`} /></label>
+            <div className="flex flex-wrap gap-2">{AREAS.map(a => <button key={a} aria-pressed={area === a} onClick={() => setArea(a)} className="setup-tile rounded-full px-4 py-2 text-sm font-semibold">{a}</button>)}</div>
+            <div className="grid max-h-[262px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              <button aria-pressed={region === "device"} onClick={() => { setRegion("device"); setLocale(navigator.language); setZone(Intl.DateTimeFormat().resolvedOptions().timeZone); }} className="setup-tile flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left sm:col-span-2"><span className="text-lg">📍</span><span className="min-w-0 flex-1 truncate font-bold">This device · {Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " ")}</span><span className="font-mono text-sm opacity-70">{timeIn(now, Intl.DateTimeFormat().resolvedOptions().timeZone)}</span></button>
+              {cities.map(([city, flag, , loc, tz]) => <button key={city} aria-pressed={region === city} onClick={() => { setRegion(city); setLocale(loc); setZone(tz); }} className="setup-tile flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left"><span className="text-lg">{flag}</span><span className="min-w-0 flex-1 truncate font-bold">{city}</span><span className="font-mono text-sm opacity-70">{timeIn(now, tz)}</span></button>)}
+              {!cities.length && <p className="py-6 text-center text-sm text-muted-foreground sm:col-span-2">No city matches “{search}”.</p>}
+            </div>
+          </div>}
+          {step === 2 && <div className="space-y-5">
+            <h1 className="font-display text-3xl font-bold">Clock format</h1>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{[true, false].map(t => <button key={String(t)} aria-pressed={hour12 === t} onClick={() => setHour12(t)} className="setup-tile flex flex-col items-start gap-1 rounded-3xl px-7 py-6 text-left transition"><span className="font-display text-4xl font-bold">{timeIn(now, zone, t)}</span><span className="mt-2 font-semibold">{t ? "Normal (12H)" : "Military (24H)"}</span><span className="text-xs opacity-60">{t ? "AM / PM · e.g. 9:00 PM" : "24-Hour · e.g. 21:00"}</span></button>)}</div>
+          </div>}
+          {step === 3 && <div className="space-y-5">
+            <h1 className="flex items-center gap-3 font-display text-3xl font-bold"><LockKeyhole className="size-6" />Security</h1>
+            {existingLock !== "none" ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Keep your existing lock. Enter it to finish setup.</p>{existingLock === "pattern" ? <div className="flex justify-center"><PatternLock value={secret} onChange={setSecret} /></div> : <input aria-label="Current device lock" type="password" maxLength={128} value={secret} onChange={e => setSecret(e.target.value)} className={field} />}</div> : <>
+              <div className="setup-tile grid grid-cols-3 gap-1 rounded-2xl p-1.5">{(["password", "pin", "pattern"] as const).map(m => <button key={m} aria-pressed={method === m} onClick={() => { setMethod(m); setSecret(""); setConfirm(""); setConfirming(false); setError(""); }} className="rounded-xl py-2.5 text-sm font-semibold capitalize aria-pressed:bg-foreground aria-pressed:text-background">{m === "pin" ? "PIN" : m}</button>)}</div>
+              {method === "pattern" ? <div className="flex flex-col items-center gap-3"><p className="text-xs text-muted-foreground">{confirming ? "Repeat your pattern" : "Connect at least 4 dots"}</p><PatternLock value={confirming ? confirm : secret} onChange={v => confirming ? setConfirm(v) : setSecret(v)} />{!confirming ? <button disabled={!validateLock("pattern", secret)} onClick={() => setConfirming(true)} className="setup-tile rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-40">Confirm pattern</button> : <button onClick={() => { setConfirming(false); setSecret(""); setConfirm(""); }} className="setup-tile rounded-full px-4 py-2 text-sm">Reset</button>}</div>
+              : <div className="space-y-3"><input aria-label={method === "pin" ? "PIN" : "Password"} type="password" inputMode={method === "pin" ? "numeric" : "text"} maxLength={method === "pin" ? 8 : 128} autoComplete="new-password" placeholder={method === "pin" ? "PIN (4–8 digits)" : "Password (4+ characters)"} value={secret} onChange={e => setSecret(e.target.value)} className={field} /><input aria-label="Confirm lock" type="password" inputMode={method === "pin" ? "numeric" : "text"} maxLength={128} autoComplete="new-password" placeholder="Confirm" value={confirm} onChange={e => setConfirm(e.target.value)} className={field} /></div>}
+              <div className="flex items-center gap-2">{[1,2,3].map(i => <span key={i} className={`h-1 flex-1 rounded-full ${strength >= i ? "bg-primary" : "bg-muted"}`} />)}<span className="ml-2 w-28 text-right text-xs font-semibold text-muted-foreground">{["Too short", "Weak", "Good", "Strong"][strength]}</span></div>
+              <p className="text-xs text-muted-foreground">Saved only in this browser — a screen lock, not file encryption. Use Skip for no lock.</p>
+            </>}
+          </div>}
+        </motion.div></AnimatePresence>
+        {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+        <footer className="mt-7 flex items-center justify-between">
+          {step > 0 ? <button disabled={busy} onClick={() => go(step - 1)} className="setup-tile flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold text-muted-foreground"><ArrowLeft className="size-4" />Back</button> : <span />}
+          <button disabled={busy || photoBusy || !ready} onClick={() => step === 3 ? void finish() : go(step + 1)} className="setup-cta flex items-center gap-2 rounded-full px-8 py-4 text-base font-bold transition hover:scale-[1.02] disabled:opacity-40">{busy ? "Saving…" : step === 3 ? <>Finish<Check className="size-4" /></> : <>Continue<ArrowRight className="size-4" /></>}</button>
+        </footer>
+      </motion.div>
     </div>
   </section>;
 }
