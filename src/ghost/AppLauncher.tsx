@@ -25,9 +25,9 @@ export function AppLauncher() {
   };
   return <AnimatePresence>{showLauncher && <motion.div role="dialog" aria-label="All apps" className="desktop-launcher fixed inset-0 z-[800] flex flex-col items-center justify-center px-6 py-16" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={toggleLauncher}>
     <Button variant="desktop" size="icon" title="Close apps" aria-label="Close apps" className="absolute right-5 top-12" onClick={e => { e.stopPropagation(); toggleLauncher(); }}><X/></Button>
-    <div className="flex w-full max-w-[320px] items-center gap-3 border-b border-chrome-border mb-10 py-2" onClick={e=>e.stopPropagation()}>
+    <div className="desktop-panel mb-12 flex w-full max-w-[640px] items-center gap-3 rounded-full px-5 py-3" onClick={e=>e.stopPropagation()}>
       <Search className="h-4 w-4 text-chrome-muted"/>
-      <input autoFocus aria-label="Search apps" placeholder="Search" className="w-full bg-transparent text-sm text-chrome-foreground outline-none placeholder:text-chrome-muted" value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} onKeyDown={e=>{
+      <input autoFocus aria-label="Search apps" placeholder="Search all apps…" className="w-full bg-transparent text-sm text-chrome-foreground outline-none placeholder:text-chrome-muted" value={query} onChange={e=>{setQuery(e.target.value);setSelected(0);}} onKeyDown={e=>{
         const n=apps.length; const columns=grid.current ? getComputedStyle(grid.current).gridTemplateColumns.split(" ").length : 5;
         if(e.key==="Escape"){e.preventDefault();toggleLauncher();}
         if(!n)return;
@@ -35,7 +35,7 @@ export function AppLauncher() {
         if(e.key==="Enter"){e.preventDefault();const a=apps[selected];if(a)launch(a.id,a.name);}
       }}/>
     </div>
-    <div ref={grid} className="desktop-launcher-grid w-full max-w-[680px] max-h-[65vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+    <div ref={grid} className="desktop-launcher-grid w-full max-w-[900px] max-h-[65vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
       {apps.map((app,i)=><Button key={app.id} variant="desktop" className={`desktop-app-tile p-2 ${selected===i?"bg-chrome-hover":""}`} onMouseEnter={()=>setSelected(i)} onClick={()=>launch(app.id,app.name)}><AppIcon id={app.id} size={48}/><span>{app.name}</span></Button>)}
     </div>
     {!apps.length && <p className="text-sm text-chrome-muted">No matching apps</p>}

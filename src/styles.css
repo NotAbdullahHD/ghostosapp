@@ -251,7 +251,7 @@
 .desktop-top-button { height: 26px; font-size: 11px; border-radius: 999px; }
 .desktop-panel { background: var(--chrome-panel); color: var(--chrome-foreground); border: 1px solid var(--chrome-border); box-shadow: var(--shadow-chrome); backdrop-filter: blur(24px); }
 .desktop-launcher { background: var(--launcher-scrim); backdrop-filter: blur(26px); }
-.desktop-launcher-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 28px; }
+.desktop-launcher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 28px 24px; }
 .desktop-app-tile { flex-direction: column; height: 96px; gap: 12px; white-space: normal; }
 .desktop-app-tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .desktop-window { background: var(--chrome-panel); border: 1px solid var(--chrome-border); border-radius: 8px; box-shadow: var(--shadow-window); }
