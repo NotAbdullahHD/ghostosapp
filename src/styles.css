@@ -245,8 +245,10 @@
 .desktop-clock-date, .desktop-clock-time { font-family: "Ghost Montserrat", sans-serif; font-weight: 600; font-size: 15px; line-height: 1.5; }
 .desktop-clock-date { margin-top: 22px; }
 .desktop-clock-time { margin-top: 5px; }
-.desktop-dock { border-radius: 8px; }
-.desktop-top-button { height: 26px; font-size: 10px; border-radius: 5px; }
+.desktop-dock { border-radius: 20px; }
+.desktop-dock > button { transition: transform 160ms ease; }
+.desktop-dock > button:hover { transform: translateY(-3px); }
+.desktop-top-button { height: 26px; font-size: 11px; border-radius: 999px; }
 .desktop-panel { background: var(--chrome-panel); color: var(--chrome-foreground); border: 1px solid var(--chrome-border); box-shadow: var(--shadow-chrome); backdrop-filter: blur(24px); }
 .desktop-launcher { background: var(--launcher-scrim); backdrop-filter: blur(26px); }
 .desktop-launcher-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 28px; }
