@@ -25,13 +25,14 @@ export function NowPlayingWidget() {
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={{ opacity: 0, x: 28, scale: 0.96 }}
           transition={{ type: "spring", stiffness: 320, damping: 30 }}
-          className="fixed left-3 top-12 z-40 w-[300px] max-w-[calc(100vw-24px)] select-none"
+          className="fixed right-4 top-1/2 z-40 w-[260px] -translate-y-1/2 max-w-[calc(100vw-24px)] select-none"
         >
-          <div className="group desktop-panel rounded-lg p-4">
+          <div className="group desktop-panel rounded-3xl p-4">
+            <button onClick={() => openApp("music", "Ghost Music")} aria-label="Open Ghost Music cover" className="mb-3 block aspect-square w-full overflow-hidden rounded-2xl">{track.cover ? <img src={track.cover} alt="" className="h-full w-full object-cover" /> : <span className={`block h-full w-full bg-gradient-to-br ${track.art}`} />}</button>
             <div className="flex items-start gap-3">
               <button
                 onClick={() => openApp("music", "Ghost Music")}
-                className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition group-hover:ring-[var(--ice)]/40"
+                className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition group-hover:ring-[var(--ice)]/40"
                 aria-label="Open Ghost Music"
               >
                 {track.cover ? (
