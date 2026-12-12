@@ -1,5 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppId } from "./apps";
+import softDunes from "@/assets/wallpapers/soft-dunes.jpg.asset.json";
+import softDunesT from "@/assets/wallpapers/soft-dunes-thumb.jpg.asset.json";
+import mistyLake from "@/assets/wallpapers/misty-lake.jpg.asset.json";
+import mistyLakeT from "@/assets/wallpapers/misty-lake-thumb.jpg.asset.json";
+import pastelHills from "@/assets/wallpapers/pastel-hills.jpg.asset.json";
+import pastelHillsT from "@/assets/wallpapers/pastel-hills-thumb.jpg.asset.json";
+import nightCalm from "@/assets/wallpapers/night-calm.jpg.asset.json";
+import nightCalmT from "@/assets/wallpapers/night-calm-thumb.jpg.asset.json";
 
 export interface WindowState {
   id: string;
@@ -43,6 +51,11 @@ export interface Wallpaper {
 }
 
 export const WALLPAPERS: Wallpaper[] = [
+  // Calm 4K still wallpapers
+  { id: "soft-dunes", name: "Soft Dunes", rarity: "common", css: "linear-gradient(180deg,#e9d5ff,#fed7aa)", image: softDunes.url, poster: softDunesT.url },
+  { id: "misty-lake", name: "Misty Lake", rarity: "common", css: "linear-gradient(180deg,#1e3a4a,#0f2030)", image: mistyLake.url, poster: mistyLakeT.url },
+  { id: "pastel-hills", name: "Pastel Hills", rarity: "common", css: "linear-gradient(180deg,#bfdbfe,#bbf7d0)", image: pastelHills.url, poster: pastelHillsT.url },
+  { id: "night-calm", name: "Night Calm", rarity: "common", css: "linear-gradient(180deg,#020617,#0f172a)", image: nightCalm.url, poster: nightCalmT.url },
   // Uploaded live wallpapers (CDN)
   { id: "windows-glitch", name: "WINDOWS GLITCH", rarity: "common",
     css: "linear-gradient(180deg,#000 0%,#0a0a0f 100%)", video: "/media/windows-glitch-logo.mp4" },
