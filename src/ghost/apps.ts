@@ -29,7 +29,7 @@ export const APPS: AppDef[] = [
   { id: "pinterest",  name: "Pinterest",  icon: "◔", accent: "from-zinc-800 to-zinc-900", description: "Visual mood" },
   { id: "chat",       name: "GhostChat",  icon: "✉", accent: "from-zinc-800 to-zinc-900", description: "Messages & calls" },
   { id: "store",      name: "Store",      icon: "◈", accent: "from-zinc-800 to-zinc-900", description: "App store" },
-  { id: "files",      name: "Files",      icon: "▤", accent: "from-zinc-800 to-zinc-900", description: "Encrypted vault" },
+  { id: "files",      name: "Files",      icon: "▤", accent: "from-zinc-800 to-zinc-900", description: "Local files & folders" },
   { id: "notes",      name: "Notes",      icon: "✎", accent: "from-zinc-800 to-zinc-900", description: "Quick notes" },
   { id: "calendar",   name: "Calendar",   icon: "◪", accent: "from-zinc-800 to-zinc-900", description: "Schedule & events" },
   { id: "terminal",   name: "Terminal",   icon: "❯", accent: "from-zinc-800 to-zinc-900", description: "Spectral shell" },

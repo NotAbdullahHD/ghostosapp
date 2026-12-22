@@ -100,9 +100,11 @@ function DockApp({
   onDropOutside?: (x: number, y: number) => void;
 }) {
   const down = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
   const [dragging, setDragging] = useState(false);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    suppressClick.current = false;
     if (e.button !== 0 || !onDropOutside) return;
     down.current = { x: e.clientX, y: e.clientY };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -115,12 +117,12 @@ function DockApp({
     const started = down.current;
     down.current = null;
     if (dragging && started && onDropOutside && !isOverDock(e.clientX, e.clientY)) {
+      suppressClick.current = true;
       setDragging(false);
       onDropOutside(e.clientX, e.clientY);
       return;
     }
     setDragging(false);
-    onClick();
   };
 
   const lift =
@@ -138,8 +140,11 @@ function DockApp({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={() => { down.current = null; setDragging(false); }}
+      onClick={() => { if (!suppressClick.current) onClick(); suppressClick.current = false; }}
       className="group relative flex h-9 w-9 p-0 items-center justify-center"
       title={app.name}
+      aria-label={app.name}
       style={{ touchAction: "none" }}
     >
       <motion.span
@@ -161,7 +166,7 @@ function DockApp({
 
 function DockButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button variant="desktop" size="icon" onClick={onClick} className="group relative flex h-9 w-9 p-0 items-center justify-center" title={label}>
+    <Button variant="desktop" size="icon" onClick={onClick} className="group relative flex h-9 w-9 p-0 items-center justify-center" title={label} aria-label={label}>
       <motion.span
         whileHover={{ scale: 1.15 }}
         transition={{ type: "spring", stiffness: 380, damping: 24 }}

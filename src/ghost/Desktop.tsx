@@ -21,6 +21,7 @@ import type { AppId } from "./apps";
 import { applyMods, readMods } from "./mods";
 import { DesktopSkins } from "./DesktopSkins";
 import { TaskView } from "./TaskView";
+import { AppErrorBoundary } from "./AppErrorBoundary";
 
 // Lazy-load all app content — only fetches when opened.
 const GamesApp = lazy(() => import("./apps/GamesApp").then((m) => ({ default: m.GamesApp })));
@@ -68,16 +69,16 @@ const APP_RENDER: Record<AppId, () => React.ReactElement> = {
 function AppLoading() {
   return (
     <div className="h-full w-full flex items-center justify-center">
-      <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-white/35">
-        <span className="h-2 w-2 rounded-full bg-[var(--ice)] animate-ghost-pulse" />
-        LOADING
+      <div role="status" className="flex items-center gap-3 text-sm text-chrome-muted">
+        <span className="h-2 w-2 rounded-full bg-primary animate-ghost-pulse" />
+        Opening app…
       </div>
     </div>
   );
 }
 
 export function Desktop() {
-  const { windows, wallpaper, wallpaperId, hasFullscreen, locked, settings, toggleLauncher, focusWindow, updateWindow } = useGhost();
+  const { windows, wallpaper, wallpaperId, hasFullscreen, locked, settings, toggleLauncher, focusWindow, updateWindow, closeWindow } = useGhost();
   const { customImage } = usePersonalization();
   const [taskView, setTaskView] = useState(false);
   const hiddenWindows = useRef<string[]>([]);
@@ -108,14 +109,14 @@ export function Desktop() {
   // Ctrl+K / Cmd+K opens Ghost Search.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (!locked && !hasFullscreen && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         toggleLauncher();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleLauncher]);
+  }, [toggleLauncher, locked, hasFullscreen]);
 
   // Alt+Tab cycles focus through open windows (minimized ones restore).
   useEffect(() => {
@@ -215,7 +216,9 @@ export function Desktop() {
       <AnimatePresence>
         {windows.map((w) => (
           <Window key={w.id} win={w}>
-            <Suspense fallback={<AppLoading />}>{APP_RENDER[w.appId]()}</Suspense>
+            <AppErrorBoundary name={w.title} onClose={() => closeWindow(w.id)}>
+              <Suspense fallback={<AppLoading />}>{APP_RENDER[w.appId]()}</Suspense>
+            </AppErrorBoundary>
           </Window>
         ))}
       </AnimatePresence>

@@ -156,6 +156,8 @@ export function Window({ win, children }: { win: WindowState; children: ReactNod
         }}
         exit={{ opacity: 0, scale: 0.94, y: 16, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
         data-no-ctx
+        inert={win.minimized}
+        aria-hidden={win.minimized}
         role="region" aria-label={win.title}
         className={`absolute ${fullscreen ? "bg-background" : "desktop-window"} overflow-hidden flex flex-col will-change-transform`}
         style={{ ...style, zIndex: fullscreen ? 9999 : win.z, pointerEvents: win.minimized ? "none" : "auto" }}
